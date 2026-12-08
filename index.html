@@ -981,7 +981,7 @@
             htmlDetailed += `<tr class="bg-purple-700 dark:bg-purple-800 text-white mt-4"><td colspan="2" class="p-3 font-bold text-lg tracking-wide uppercase"><i class="fas fa-arrow-up mr-2"></i>Rincian Pengeluaran</td></tr>`;
             
             const expGrouped = {};
-            const categoryOrder = ['Kebutuhan pokok', 'Tagihan utilitas', 'Pendidikan', 'Kesehatan', 'Dana Darurat', 'Tabungan & investasi', 'Jajan', 'Sosial', 'Lainnya'];
+            const categoryOrder = ['Kebutuhan pokok', 'Tagihan utilitas', 'Pendidikan', 'Kesehatan', 'Dana tenang', 'Tabungan & investasi', 'Jajan', 'Sosial', 'Lainnya'];
             monthExpenses.forEach(exp => {
                 const cat = exp.kategori || 'Lainnya', sub = exp.subkategori || exp.item || 'Lainnya';
                 if (!expGrouped[cat]) expGrouped[cat] = { total: 0, items: {} };
@@ -1048,7 +1048,8 @@
             'Kebutuhan pokok': ['KPR', 'Keperluan Rumah', 'Groceries', 'Personal care', 'Pulsa', 'Transportasi', 'Keperluan Anak'],
             'Jajan': ['Ayah', 'Ibun', 'Anak', 'Makan di luar'],
             'Sosial': ['IF', 'Keluarga'],
-            'Tabungan & investasi': ['Tabungan target', 'Dana darurat', 'Investasi pendidikan']
+            'Tabungan & investasi': ['Tabungan target', 'Dana ketenangan', 'Investasi pendidikan'],
+            'Dana tenang': ['Penggunaan tabungan', 'Keperluan mendesak', 'Lainnya']
         };
 
         window.updateSubkat = function() {
@@ -1073,7 +1074,7 @@
                     <div><label class="block text-sm mb-1">Jumlah (Rp)</label><input type="number" id="input-jumlah" class="w-full border p-2 rounded" required value="${data ? data.jumlah : ''}"></div>`;
             } else if (type === 'expense') {
                 title.innerText = data ? 'Edit Pengeluaran' : 'Tambah Pengeluaran';
-                let katOpts = ['Tagihan utilitas', 'Kebutuhan pokok', 'Jajan', 'Sosial', 'Tabungan & investasi'].map(k => `<option value="${k}" ${data && data.kategori === k ? 'selected' : ''}>${k}</option>`).join('');
+                let katOpts = ['Tagihan utilitas', 'Kebutuhan pokok', 'Jajan', 'Sosial', 'Tabungan & investasi', 'Dana tenang'].map(k => `<option value="${k}" ${data && data.kategori === k ? 'selected' : ''}>${k}</option>`).join('');
                 let picOpts = ['ayah', 'ibun', 'bersama'].map(p => `<option value="${p}" ${data && data.pic === p ? 'selected' : ''}>${p.charAt(0).toUpperCase() + p.slice(1)}</option>`).join('');
                 html = `<div class="grid grid-cols-2 gap-4"><div><label class="block text-sm mb-1">Tanggal</label><input type="date" id="input-tanggal" class="w-full border p-2 rounded" required value="${data ? data.tanggal : new Date().toISOString().split('T')[0]}"></div>
                     <div><label class="block text-sm mb-1">Kategori</label><select id="input-kategori" onchange="updateSubkat()" class="w-full border p-2 rounded">${katOpts}</select></div></div>
@@ -1242,9 +1243,10 @@
                 title.innerHTML = `<i class="fas fa-piggy-bank text-green-500"></i> Nabung: ${target.nama_target}`; btn.innerText = 'Simpan Tabungan'; btn.className = 'px-4 py-2 bg-green-600 text-white rounded-lg transition'; pakaiFields.classList.add('hidden'); document.getElementById('tt-item').required = false;
             } else {
                 title.innerHTML = `<i class="fas fa-shopping-cart text-orange-500"></i> Pakai Dana: ${target.nama_target}`; btn.innerText = 'Cairkan & Catat'; btn.className = 'px-4 py-2 bg-orange-600 text-white rounded-lg transition'; pakaiFields.classList.remove('hidden');
-                document.getElementById('tt-kategori').innerHTML = ['Tagihan utilitas', 'Kebutuhan pokok', 'Jajan', 'Sosial', 'Tabungan & investasi'].map(k => `<option value="${k}">${k}</option>`).join('');
-                document.getElementById('tt-item').value = ''; document.getElementById('tt-item').required = true; updateTargetTransSubkat();
-            }
+                document.getElementById('tt-kategori').innerHTML = `<option value="Dana tenang" selected>Dana tenang</option>`;
+                document.getElementById('tt-item').value = '';
+                document.getElementById('tt-item').required = true;
+                updateTargetTransSubkat();
             modal.classList.remove('hidden'); setTimeout(() => content.classList.replace('scale-95', 'scale-100'), 10);
         }
 
@@ -1328,11 +1330,11 @@
                 }).join('');
             }
 
-            const cats = ['Tagihan utilitas', 'Kebutuhan pokok', 'Jajan', 'Sosial', 'Tabungan & investasi'];
+            const cats = ['Tagihan utilitas', 'Kebutuhan pokok', 'Jajan', 'Sosial', 'Tabungan & investasi', 'Dana tenang'];
             const catData = cats.map(cat => db.expenses.filter(x => x.kategori === cat).reduce((a, c) => a + c.jumlah, 0));
             const ctxCat = document.getElementById('chartCategory').getContext('2d');
             if (chartCatInstance) chartCatInstance.destroy();
-            chartCatInstance = new Chart(ctxCat, { type: 'doughnut', data: { labels: cats, datasets: [{ data: catData, backgroundColor: ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#10b981'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
+            chartCatInstance = new Chart(ctxCat, { type: 'doughnut', data: { labels: cats, datasets: [{ data: catData, backgroundColor: ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#10b981', '#06b6d4'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
         }
 
         function toggleDarkMode() {
