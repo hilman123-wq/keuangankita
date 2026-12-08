@@ -187,6 +187,12 @@
                             <span id="wallet-tunai" class="text-xs md:text-base font-black text-gray-800 dark:text-white">Rp 0</span>
                         </div>
                     </div>
+                    <!-- TOMBOL TRANSFER ANTAR REKENING -->
+                    <div class="mb-6 -mt-3">
+                        <button onclick="openTransferModal()" class="w-full py-2.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 text-teal-600 dark:text-teal-400 font-bold text-sm rounded-xl shadow-sm border border-teal-100 dark:border-gray-700 flex items-center justify-center gap-2 transition">
+                            <i class="fas fa-exchange-alt"></i> Transfer Antar Rekening / Tarik Tunai
+                        </button>
+                    </div>
 
                     <!-- 3. HEADER DASHBOARD -->
                     <div class="flex flex-col md:flex-row justify-between md:items-end gap-4 mb-6">
@@ -641,13 +647,70 @@
             </div>
         </div>
     </div>
+<!-- TRANSFER ANTAR REKENING MODAL -->
+    <div id="transfer-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex justify-center items-center backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-gray-800 p-6 md:p-8 rounded-xl shadow-xl w-full max-w-md transform scale-95 transition-transform duration-200" id="transfer-modal-content">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-xl font-bold text-gray-800 dark:text-white"><i class="fas fa-exchange-alt text-teal-500 mr-2"></i>Transfer Rekening</h3>
+                <button onclick="closeTransferModal()" class="text-gray-400 hover:text-red-500 transition text-2xl">&times;</button>
+            </div>
+            
+            <form id="transfer-form" onsubmit="saveTransfer(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm mb-1 text-gray-600 dark:text-gray-300">Tanggal</label>
+                    <input type="date" id="tf-tanggal" class="w-full border p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-teal-400 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-sm mb-1 text-gray-600 dark:text-gray-300">Dari Rekening</label>
+                        <select id="tf-dari" class="w-full border p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-teal-400 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                            <option value="BRImo">BRImo Ayah</option>
+                            <option value="Rekening Ibun">Rekening Ibun</option>
+                            <option value="Tunai">Uang Tunai</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm mb-1 text-gray-600 dark:text-gray-300">Ke Rekening</label>
+                        <select id="tf-ke" class="w-full border p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-teal-400 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                            <option value="Rekening Ibun">Rekening Ibun</option>
+                            <option value="Tunai">Uang Tunai</option>
+                            <option value="BRImo">BRImo Ayah</option>
+                        </select>
+                    </div>
+                </div>
 
+                <div>
+                    <label class="block text-sm mb-1 text-gray-600 dark:text-gray-300">Nominal Transfer (Rp)</label>
+                    <input type="number" id="tf-jumlah" min="1" placeholder="Cth: 550000" class="w-full border p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-teal-400 dark:bg-gray-700 dark:border-gray-600 dark:text-white" required>
+                </div>
+
+                <div>
+                    <label class="block text-sm mb-1 text-gray-600 dark:text-gray-300">Catatan (Opsional)</label>
+                    <input type="text" id="tf-catatan" placeholder="Cth: Uang belanja / Tarik tunai ATM" class="w-full border p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-teal-400 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                </div>
+
+                <div class="pt-2 flex justify-end gap-3">
+                    <button type="button" onclick="closeTransferModal()" class="px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition shadow font-medium">Transfer Sekarang</button>
+                </div>
+            </form>
+
+            <!-- Riwayat Transfer Terakhir -->
+            <div class="mt-6 pt-4 border-t dark:border-gray-700">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">5 Riwayat Transfer Terakhir</h4>
+                <div id="transfer-history-list" class="space-y-2 max-h-40 overflow-y-auto hide-scroll text-xs"></div>
+            </div>
+        </div>
+    </div>
+
+    
     <script>
         const supabaseUrl = 'https://gfllzeyidakcmogaizbx.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdmbGx6ZXlpZGFrY21vZ2FpemJ4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM5MjA3MzEsImV4cCI6MjEwOTQ5NjczMX0.Br3G89uBAG2Z1R6BKW426Y4uk2nFvexTjTwWiD4P_oo';
         const client = supabase.createClient(supabaseUrl, supabaseKey);
 
-        let db = { users: [], incomes: [], expenses: [], targets: [], budgets: {}, debts: [] };
+        let db = { users: [], incomes: [], expenses: [], targets: [], budgets: {}, debts: [], transfers: [] };
         let currentUser = null, chartCatInstance = null, reportChartYearly = null, reportChartMonthly = null;
         let deleteTarget = { type: null, id: null };
         let filterIncome = { month: '', search: '' }, filterExpense = { month: '', search: '' };
@@ -759,17 +822,18 @@
         }
 
         async function fetchAllData() {
-            const [u, i, e, t, b, d] = await Promise.all([
+            const [u, i, e, t, b, d, tf] = await Promise.all([
                 client.from('users').select('*').order('id', { ascending: true }),
                 client.from('incomes').select('*').order('tanggal', { ascending: false }),
                 client.from('expenses').select('*').order('tanggal', { ascending: false }),
                 client.from('financial_targets').select('*'),
                 client.from('budgets').select('*'),
-                client.from('debts').select('*').order('id', { ascending: true })
+                client.from('debts').select('*').order('id', { ascending: true }),
+                client.from('transfers').select('*').order('tanggal', { ascending: false }).order('id', { ascending: false })
             ]);
             
             db.users = u.data || []; db.incomes = i.data || []; db.expenses = e.data || [];
-            db.targets = t.data || []; db.debts = d.data || []; db.budgets = {};
+            db.targets = t.data || []; db.debts = d.data || []; db.transfers = tf.data || []; db.budgets = {};
             
             if (b.data && b.data.length > 0) {
                 b.data.forEach(item => { db.budgets[item.kategori] = item.limit_amount; });
@@ -1288,6 +1352,18 @@
             let wBrimo = 0, wIbun = 0, wTunai = 0;
             db.incomes.forEach(inc => { const d = inc.dompet || 'Tunai'; if(d === 'BRImo') wBrimo += inc.jumlah; else if(d === 'Rekening Ibun') wIbun += inc.jumlah; else wTunai += inc.jumlah; });
             db.expenses.forEach(exp => { const d = exp.dompet || 'Tunai'; if(d === 'BRImo') wBrimo -= exp.jumlah; else if(d === 'Rekening Ibun') wIbun -= exp.jumlah; else wTunai -= exp.jumlah; });
+            
+            // Hitung mutasi transfer antar rekening
+            db.transfers.forEach(tf => {
+                if(tf.dari_dompet === 'BRImo') wBrimo -= tf.jumlah;
+                else if(tf.dari_dompet === 'Rekening Ibun') wIbun -= tf.jumlah;
+                else wTunai -= tf.jumlah;
+
+                if(tf.ke_dompet === 'BRImo') wBrimo += tf.jumlah;
+                else if(tf.ke_dompet === 'Rekening Ibun') wIbun += tf.jumlah;
+                else wTunai += tf.jumlah;
+            });
+
             if(document.getElementById('wallet-brimo')) document.getElementById('wallet-brimo').innerText = formatRp(wBrimo);
             if(document.getElementById('wallet-ibun')) document.getElementById('wallet-ibun').innerText = formatRp(wIbun);
             if(document.getElementById('wallet-tunai')) document.getElementById('wallet-tunai').innerText = formatRp(wTunai);
@@ -1407,6 +1483,87 @@
         function closeBudgetDetailModal() {
             const modal = document.getElementById('budget-detail-modal'), content = document.getElementById('budget-detail-modal-content');
             content.classList.replace('scale-100', 'scale-95'); setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        // --- LOGIKA TRANSFER ANTAR REKENING ---
+        function openTransferModal() {
+            const modal = document.getElementById('transfer-modal');
+            const content = document.getElementById('transfer-modal-content');
+            document.getElementById('tf-tanggal').value = new Date().toISOString().split('T')[0];
+            document.getElementById('tf-jumlah').value = '';
+            document.getElementById('tf-catatan').value = '';
+            renderTransferHistory();
+            modal.classList.remove('hidden');
+            setTimeout(() => content.classList.replace('scale-95', 'scale-100'), 10);
+        }
+
+        function closeTransferModal() {
+            const modal = document.getElementById('transfer-modal');
+            const content = document.getElementById('transfer-modal-content');
+            content.classList.replace('scale-100', 'scale-95');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        function renderTransferHistory() {
+            const container = document.getElementById('transfer-history-list');
+            if (!container) return;
+            if (db.transfers.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-2">Belum ada riwayat transfer.</p>';
+                return;
+            }
+            container.innerHTML = db.transfers.slice(0, 5).map(tf => `
+                <div class="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg border border-gray-100 dark:border-gray-600">
+                    <div>
+                        <div class="font-bold text-gray-800 dark:text-white">${tf.dari_dompet} <i class="fas fa-arrow-right text-[10px] text-teal-500 mx-1"></i> ${tf.ke_dompet}</div>
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400">${tf.tanggal}${tf.catatan ? ' • ' + tf.catatan : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-teal-600 dark:text-teal-400">${formatRp(tf.jumlah)}</span>
+                        <button onclick="deleteTransfer(${tf.id})" class="text-red-400 hover:text-red-600 p-1" title="Hapus"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function saveTransfer(e) {
+            e.preventDefault();
+            const dari = document.getElementById('tf-dari').value;
+            const ke = document.getElementById('tf-ke').value;
+            if (dari === ke) {
+                return showToast('Rekening asal dan tujuan tidak boleh sama!', true);
+            }
+
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.innerText = "Memproses..."; btn.disabled = true;
+
+            const newData = {
+                tanggal: document.getElementById('tf-tanggal').value,
+                dari_dompet: dari,
+                ke_dompet: ke,
+                jumlah: parseInt(document.getElementById('tf-jumlah').value),
+                catatan: document.getElementById('tf-catatan').value
+            };
+
+            const { error } = await client.from('transfers').insert([newData]);
+            btn.innerText = "Transfer Sekarang"; btn.disabled = false;
+
+            if (error) {
+                showToast('Gagal melakukan transfer!', true);
+            } else {
+                await fetchAllData();
+                updateDashboard();
+                closeTransferModal();
+                showToast(`Berhasil transfer ${formatRp(newData.jumlah)} ke ${ke}!`);
+            }
+        }
+
+        async function deleteTransfer(id) {
+            if (!confirm('Hapus riwayat transfer ini? Saldo dompet akan otomatis dikembalikan.')) return;
+            await client.from('transfers').delete().eq('id', id);
+            await fetchAllData();
+            updateDashboard();
+            renderTransferHistory();
+            showToast('Transfer berhasil dibatalkan!');
         }
     </script>
 </body>
