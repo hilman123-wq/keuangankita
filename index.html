@@ -304,7 +304,8 @@
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                    <div id="income-cards" class="md:hidden space-y-3"></div>
+                    <div class="hidden md:block bg-white rounded-xl shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
@@ -355,7 +356,8 @@
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                    <div id="expense-cards" class="md:hidden space-y-3"></div>
+                    <div class="hidden md:block bg-white rounded-xl shadow-sm overflow-hidden">
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse">
                                 <thead>
@@ -575,7 +577,14 @@
                 <input type="hidden" id="tt-id">
                 <input type="hidden" id="tt-action">
                 <div><label class="block text-sm mb-1 text-gray-600">Nominal (Rp)</label><input type="number" id="tt-nominal" class="w-full border p-2 rounded focus:ring-2 focus:ring-teal-400 outline-none" required></div>
-                
+                <div>
+                    <label class="block text-sm mb-1 text-gray-600">Dompet / Rekening</label>
+                    <select id="tt-dompet" class="w-full border p-2 rounded focus:ring-2 focus:ring-teal-400 outline-none" required>
+                        <option value="BRImo">BRImo Ayah</option>
+                        <option value="Rekening Ibun">Rekening Ibun</option>
+                        <option value="Tunai">Uang Tunai</option>
+                    </select>
+                </div>
                 <div id="tt-pakai-fields" class="hidden space-y-4 border-t pt-4 mt-4">
                     <p class="text-xs text-orange-600 font-bold mb-2"><i class="fas fa-info-circle"></i> Dana yang dicairkan akan otomatis dicatat sebagai Pengeluaran.</p>
                     <div><label class="block text-sm mb-1 text-gray-600">Digunakan Untuk</label><input type="text" id="tt-item" class="w-full border p-2 rounded focus:ring-2 focus:ring-teal-400 outline-none"></div>
@@ -620,6 +629,15 @@
                     <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow">Simpan</button>
                 </div>
             </form>
+            <div class="pt-4 flex justify-end gap-3 border-t dark:border-gray-700 mt-4">
+                    <button type="button" onclick="closeAutoBillModal()" class="px-4 py-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition dark:bg-gray-700 dark:text-white">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-lg shadow">Simpan</button>
+                </div>
+            </form>
+            <div class="mt-6 pt-4 border-t dark:border-gray-700">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3">Jadwal Aktif</h4>
+                <div id="autobill-list" class="space-y-2 max-h-40 overflow-y-auto hide-scroll text-xs"></div>
+            </div>
         </div>
     </div>
 
@@ -879,6 +897,22 @@
                     </td>
                 </tr>
             `).join('');
+            const incCards = document.getElementById('income-cards');
+            if (incCards) {
+                incCards.innerHTML = filteredIncomes.map(item => `
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex justify-between items-center">
+                        <div>
+                            <div class="font-bold text-gray-800 dark:text-white">${item.sumber}</div>
+                            <div class="text-xs text-gray-500 mt-0.5">${item.tanggal} • <span class="px-2 py-0.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded font-bold">${item.dompet || 'Tunai'}</span></div>
+                            <div class="font-bold text-green-600 mt-1">${formatRp(item.jumlah)}</div>
+                        </div>
+                        <div class="flex gap-1">
+                            <button onclick="editData('income', ${item.id})" class="text-blue-500 bg-blue-50 p-2 rounded-lg"><i class="fas fa-edit"></i></button>
+                            <button onclick="confirmDelete('income', ${item.id})" class="text-red-500 bg-red-50 p-2 rounded-lg"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
 
             let filteredExpenses = db.expenses;
             if (filterExpense.month) filteredExpenses = filteredExpenses.filter(item => item.tanggal.startsWith(filterExpense.month));
@@ -900,6 +934,27 @@
                     </td>
                 </tr>
             `).join('');
+
+            const expCards = document.getElementById('expense-cards');
+            if (expCards) {
+                expCards.innerHTML = filteredExpenses.map(item => `
+                    <div class="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 flex justify-between items-start">
+                        <div class="pr-2">
+                            <div class="font-bold text-gray-800 dark:text-white">${item.item}</div>
+                            <div class="text-xs text-gray-500 mt-0.5">${item.tanggal} • <span class="capitalize">${item.pic}</span></div>
+                            <div class="flex flex-wrap gap-1 mt-1.5">
+                                <span class="px-2 py-0.5 bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 rounded text-[11px]">${item.kategori}</span>
+                                <span class="px-2 py-0.5 bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 rounded text-[11px] font-bold">${item.dompet || 'Tunai'}</span>
+                            </div>
+                            <div class="font-bold text-red-600 mt-1.5">${formatRp(item.jumlah)}</div>
+                        </div>
+                        <div class="flex gap-1 shrink-0">
+                            <button onclick="editData('expense', ${item.id})" class="text-blue-500 bg-blue-50 p-2 rounded-lg"><i class="fas fa-edit"></i></button>
+                            <button onclick="confirmDelete('expense', ${item.id})" class="text-red-500 bg-red-50 p-2 rounded-lg"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `).join('');
+            }
 
             document.getElementById('user-tbody').innerHTML = db.users.map(item => `
                 <tr class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
@@ -1134,6 +1189,13 @@
         function openForm(type, data = null) {
             const modal = document.getElementById('crud-modal'), content = document.getElementById('crud-modal-content'), title = document.getElementById('modal-title'), fields = document.getElementById('form-fields');
             document.getElementById('form-id').value = data ? data.id : ''; document.getElementById('form-type').value = type;
+            const dompetWrapper = document.getElementById('modal-dompet').parentElement;
+            if (type === 'income' || type === 'expense') {
+                dompetWrapper.classList.remove('hidden');
+                document.getElementById('modal-dompet').value = (data && data.dompet) ? data.dompet : 'BRImo';
+            } else {
+                dompetWrapper.classList.add('hidden');
+            }
             let html = '';
             if (type === 'income') {
                 title.innerText = data ? 'Edit Pemasukan' : 'Tambah Pemasukan';
@@ -1331,10 +1393,10 @@
 
         async function processTargetTrans(e) {
             e.preventDefault(); const btn = document.getElementById('tt-submit-btn'); btn.disabled = true; btn.innerText = "Memproses...";
-            const id = document.getElementById('tt-id').value, action = document.getElementById('tt-action').value, nominal = parseInt(document.getElementById('tt-nominal').value), target = db.targets.find(x => x.id == id), today = new Date().toISOString().split('T')[0];
+            const id = document.getElementById('tt-id').value, action = document.getElementById('tt-action').value, nominal = parseInt(document.getElementById('tt-nominal').value), dompet = document.getElementById('tt-dompet').value, target = db.targets.find(x => x.id == id), today = new Date().toISOString().split('T')[0];
             if(action === 'nabung') {
                 await client.from('financial_targets').update({ terkumpul: (target.terkumpul || 0) + nominal }).eq('id', id);
-                await client.from('expenses').insert([{ tanggal: today, kategori: 'Tabungan & investasi', subkategori: 'Tabungan target', item: 'Nabung: ' + target.nama_target, pic: 'bersama', jumlah: nominal }]);
+                await client.from('expenses').insert([{ tanggal: today, kategori: 'Tabungan & investasi', subkategori: 'Tabungan target', item: 'Nabung: ' + target.nama_target, pic: 'bersama', jumlah: nominal, dompet: dompet }]);
                 showToast('Berhasil menabung ke impian!');
             } else if (action === 'pakai') {
                 if(nominal > (target.terkumpul || 0)) {
@@ -1342,28 +1404,36 @@
                     btn.disabled = false; btn.innerText = "Cairkan & Catat"; return;
                 }
                 await client.from('financial_targets').update({ terkumpul: (target.terkumpul || 0) - nominal }).eq('id', id);
-                await client.from('incomes').insert([{ tanggal: today, sumber: 'Pencairan Tabungan: ' + target.nama_target, jumlah: nominal }]);
-                await client.from('expenses').insert([{ tanggal: today, kategori: document.getElementById('tt-kategori').value, subkategori: document.getElementById('tt-subkategori').value, item: document.getElementById('tt-item').value, pic: 'bersama', jumlah: nominal }]);
+                await client.from('incomes').insert([{ tanggal: today, sumber: 'Pencairan Tabungan: ' + target.nama_target, jumlah: nominal, dompet: dompet }]);
+                await client.from('expenses').insert([{ tanggal: today, kategori: document.getElementById('tt-kategori').value, subkategori: document.getElementById('tt-subkategori').value, item: document.getElementById('tt-item').value, pic: 'bersama', jumlah: nominal, dompet: dompet }]);
                 showToast('Dana tabungan berhasil digunakan!');
             }
             await fetchAllData(); renderTables(); closeTargetTransModal();
         }
 
        function updateDashboard() {
-            // 1. Ambil bulan yang dipilih (otomatis bulan berjalan jika masih kosong)
             const monthPicker = document.getElementById('dash-month-picker');
             let selectedMonth = monthPicker ? monthPicker.value : '';
             if (!selectedMonth) {
-                selectedMonth = new Date().toISOString().slice(0, 7);
+                const today = new Date();
+                let m = today.getDate() >= 5 ? today.getMonth() : today.getMonth() - 1;
+                let y = today.getFullYear();
+                if (m < 0) { m = 11; y--; }
+                selectedMonth = `${y}-${String(m + 1).padStart(2, '0')}`;
                 if (monthPicker) monthPicker.value = selectedMonth;
             }
 
-            // 2. Saring data khusus bulan yang dipilih
-            const mIncomes = db.incomes.filter(i => i.tanggal.startsWith(selectedMonth));
-            const mExpenses = db.expenses.filter(e => e.tanggal.startsWith(selectedMonth));
-            const mTransfers = (db.transfers || []).filter(t => t.tanggal.startsWith(selectedMonth));
+            const [yStr, mStr] = selectedMonth.split('-');
+            let y = parseInt(yStr), m = parseInt(mStr);
+            const startDate = `${y}-${String(m).padStart(2, '0')}-05`;
+            let endM = m + 1, endY = y;
+            if (endM > 12) { endM = 1; endY++; }
+            const endDate = `${endY}-${String(endM).padStart(2, '0')}-04`;
 
-            // 3. Hitung Total Pemasukan, Pengeluaran, & Saldo (Per Bulan)
+            const mIncomes = db.incomes.filter(i => i.tanggal >= startDate && i.tanggal <= endDate);
+            const mExpenses = db.expenses.filter(e => e.tanggal >= startDate && e.tanggal <= endDate);
+            const mTransfers = (db.transfers || []).filter(t => t.tanggal >= startDate && t.tanggal <= endDate);
+
             const totalIn = mIncomes.reduce((a, c) => a + c.jumlah, 0);
             const totalOut = mExpenses.reduce((a, c) => a + c.jumlah, 0);
             const saldo = totalIn - totalOut;
@@ -1372,7 +1442,6 @@
             document.getElementById('dash-out').innerText = formatRp(totalOut);
             document.getElementById('dash-saldo').innerText = formatRp(saldo);
 
-            // 4. Hitung Saldo Multi-Dompet (Per Bulan)
             let wBrimo = 0, wIbun = 0, wTunai = 0;
             mIncomes.forEach(inc => {
                 const d = inc.dompet || 'Tunai';
@@ -1417,10 +1486,9 @@
                 }).join('');
             }
 
-            const currentMonth = new Date().toISOString().slice(0, 7), thisMonthExpenses = db.expenses.filter(e => e.tanggal.startsWith(currentMonth));
             let budgetHtml = '';
             for (const [kat, limit] of Object.entries(db.budgets)) {
-                const spent = thisMonthExpenses.filter(e => e.kategori === kat).reduce((a, c) => a + c.jumlah, 0), pct = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0, isDanger = pct >= 90, barColor = isDanger ? 'bg-red-500' : (pct >= 75 ? 'bg-yellow-400' : 'bg-teal-500');
+                const spent = mExpenses.filter(e => e.kategori === kat).reduce((a, c) => a + c.jumlah, 0), pct = limit > 0 ? Math.min((spent / limit) * 100, 100) : 0, isDanger = pct >= 90, barColor = isDanger ? 'bg-red-500' : (pct >= 75 ? 'bg-yellow-400' : 'bg-teal-500');
                 budgetHtml += `<div class="mb-3 p-3 -mx-3 rounded-xl cursor-pointer hover:bg-gray-50 transition" onclick="openBudgetDetailModal('${kat}')">
                     <div class="flex justify-between text-sm mb-1"><span class="font-bold text-gray-700">${kat}</span><span class="${isDanger ? 'text-red-600 font-bold' : 'text-gray-500'}">${formatRp(spent)} / ${formatRp(limit)}</span></div>
                     <div class="w-full bg-gray-200 rounded-full h-2.5 shadow-inner"><div class="${barColor} h-2.5 rounded-full" style="width: ${pct}%"></div></div>
@@ -1440,7 +1508,7 @@
             }
 
             const cats = ['Tagihan utilitas', 'Kebutuhan pokok', 'Jajan', 'Sosial', 'Tabungan & investasi', 'Dana tenang'];
-            const catData = cats.map(cat => db.expenses.filter(x => x.kategori === cat).reduce((a, c) => a + c.jumlah, 0));
+            const catData = cats.map(cat => mExpenses.filter(x => x.kategori === cat).reduce((a, c) => a + c.jumlah, 0));
             const ctxCat = document.getElementById('chartCategory').getContext('2d');
             if (chartCatInstance) chartCatInstance.destroy();
             chartCatInstance = new Chart(ctxCat, { type: 'doughnut', data: { labels: cats, datasets: [{ data: catData, backgroundColor: ['#ef4444', '#3b82f6', '#f59e0b', '#8b5cf6', '#10b981', '#06b6d4'], borderWidth: 0 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right' } } } });
@@ -1456,7 +1524,8 @@
 
         function openAutoBillModal() {
             const modal = document.getElementById('autobill-modal'), content = document.getElementById('autobill-modal-content');
-            updateAutoBillSubkat(); modal.classList.remove('hidden'); setTimeout(() => content.classList.replace('scale-95', 'scale-100'), 10);
+            updateAutoBillSubkat(); renderAutoBills();
+            modal.classList.remove('hidden'); setTimeout(() => content.classList.replace('scale-95', 'scale-100'), 10);
         }
         function closeAutoBillModal() {
             const modal = document.getElementById('autobill-modal'), content = document.getElementById('autobill-modal-content');
@@ -1472,7 +1541,33 @@
             const newData = { kategori: document.getElementById('ab-kategori').value, subkategori: document.getElementById('ab-subkategori').value, item: document.getElementById('ab-item').value, jumlah: parseInt(document.getElementById('ab-jumlah').value), tanggal_rutin: parseInt(document.getElementById('ab-tanggal').value), terakhir_diproses: null };
             const { error } = await client.from('recurring_transactions').insert([newData]);
             btn.innerText = "Simpan"; btn.disabled = false;
-            if (error) { showToast('Gagal menyimpan jadwal!', true); } else { showToast('Jadwal tagihan otomatis berhasil ditambahkan!'); closeAutoBillModal(); e.target.reset(); }
+            if (error) { showToast('Gagal menyimpan jadwal!', true); } else { showToast('Jadwal tagihan otomatis berhasil ditambahkan!'); renderAutoBills(); e.target.reset(); }
+        }
+
+        async function renderAutoBills() {
+            const container = document.getElementById('autobill-list');
+            if (!container) return;
+            const { data } = await client.from('recurring_transactions').select('*').order('tanggal_rutin', { ascending: true });
+            if (!data || data.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 text-center py-2">Belum ada tagihan otomatis.</p>';
+                return;
+            }
+            container.innerHTML = data.map(r => `
+                <div class="flex justify-between items-center p-2 bg-gray-50 dark:bg-gray-700/50 rounded-lg border dark:border-gray-600">
+                    <div>
+                        <div class="font-bold text-gray-800 dark:text-white">${r.item} <span class="text-blue-500">(Tgl ${r.tanggal_rutin})</span></div>
+                        <div class="text-[11px] text-gray-500 dark:text-gray-400">${r.kategori} • ${formatRp(r.jumlah)}</div>
+                    </div>
+                    <button onclick="deleteAutoBill(${r.id})" class="text-red-400 hover:text-red-600 p-1.5" title="Hapus Jadwal"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        async function deleteAutoBill(id) {
+            if (!confirm('Hapus jadwal tagihan otomatis ini?')) return;
+            await client.from('recurring_transactions').delete().eq('id', id);
+            renderAutoBills();
+            showToast('Jadwal tagihan dihapus!');
         }
 
         async function checkAndRunAutoBills() {
