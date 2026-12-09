@@ -1229,8 +1229,11 @@
                     <div><label class="block text-sm mb-1">Sudah Dicicil (Berapa Kali)</label><input type="number" id="input-debt-paid-tenor" class="w-full border p-2 rounded" value="${data ? data.tenor_terbayar : 0}"></div></div>`;
             } else if (type === 'target') {
                 title.innerText = data ? 'Edit Target' : 'Tambah Target Baru';
-                html = `<div><label class="block text-sm mb-1">Nama Target</label><input type="text" id="input-target-nama" class="w-full border p-2 rounded" required value="${data ? data.nama_target : ''}"></div>
-                    <div><label class="block text-sm mb-1">Target Dana (Rp)</label><input type="number" id="input-target-dana" class="w-full border p-2 rounded" required value="${data ? data.target_dana : ''}"></div>`;
+                html = `
+                    <div><label class="block text-sm mb-1">Nama Target</label><input type="text" id="input-target-nama" class="w-full border p-2 rounded" required value="${data ? data.nama_target : ''}"></div>
+                    <div><label class="block text-sm mb-1">Target Dana (Rp)</label><input type="number" id="input-target-dana" class="w-full border p-2 rounded" required value="${data ? data.target_dana : ''}"></div>
+                    ${data ? `<div><label class="block text-sm mb-1">Saldo Terkumpul (Rp)</label><input type="number" id="input-target-terkumpul" class="w-full border p-2 rounded" required value="${data.terkumpul || 0}"></div>` : ''}
+                `;
             }
             fields.innerHTML = html; modal.classList.remove('hidden');
             setTimeout(() => { content.classList.replace('scale-95', 'scale-100');
@@ -1276,8 +1279,19 @@
                 const newData = { nama: document.getElementById('input-debt-nama').value, jenis: document.getElementById('input-debt-jenis').value, total_nominal: document.getElementById('input-debt-total-nom').value ? parseInt(document.getElementById('input-debt-total-nom').value) : 0, nominal_terbayar: document.getElementById('input-debt-paid-nom').value ? parseInt(document.getElementById('input-debt-paid-nom').value) : 0, total_tenor: document.getElementById('input-debt-total-tenor').value ? parseInt(document.getElementById('input-debt-total-tenor').value) : 0, tenor_terbayar: document.getElementById('input-debt-paid-tenor').value ? parseInt(document.getElementById('input-debt-paid-tenor').value) : 0 };
                 if (id) await client.from('debts').update(newData).eq('id', id); else await client.from('debts').insert([newData]);
             } else if (type === 'target') {
-                const newData = { nama_target: document.getElementById('input-target-nama').value, target_dana: parseInt(document.getElementById('input-target-dana').value), target_tahun: 2026 };
-                if (id) await client.from('financial_targets').update(newData).eq('id', id); else { newData.terkumpul = 0; await client.from('financial_targets').insert([newData]); }
+                const newData = {
+                    nama_target: document.getElementById('input-target-nama').value,
+                    target_dana: parseInt(document.getElementById('input-target-dana').value),
+                    target_tahun: 2026
+                };
+                if (id) {
+                    const inputTerkumpul = document.getElementById('input-target-terkumpul');
+                    if (inputTerkumpul) newData.terkumpul = parseInt(inputTerkumpul.value) || 0;
+                    await client.from('financial_targets').update(newData).eq('id', id);
+                } else {
+                    newData.terkumpul = 0;
+                    await client.from('financial_targets').insert([newData]);
+                }
             }
             await fetchAllData(); submitBtn.innerText = "Simpan"; submitBtn.disabled = false;
             closeModal(); renderTables(); showToast('Data berhasil disimpan!');
@@ -1476,8 +1490,11 @@
                     const terkumpul = item.terkumpul || 0, targetDana = item.target_dana || 1, progressPct = Math.min((terkumpul / targetDana) * 100, 100);
                     return `
                     <div class="border border-gray-100 p-5 rounded-xl shadow-sm bg-white flex flex-col relative group">
-                        <div class="absolute top-0 right-0 p-2 flex gap-1"><button onclick="editData('target', ${item.id})" class="text-blue-500 hover:bg-blue-50 p-1.5 rounded"><i class="fas fa-edit"></i></button></div>
-                        <h4 class="font-bold text-gray-800 text-lg mb-1 pr-8">${item.nama_target}</h4>
+                        <div class="absolute top-2 right-2 z-10 flex gap-1">
+                            <button onclick="editData('target', '${item.id}')" class="text-blue-500 bg-blue-50 hover:bg-blue-100 p-1.5 rounded-lg transition" title="Edit Target"><i class="fas fa-edit"></i></button>
+                            <button onclick="confirmDelete('target', '${item.id}')" class="text-red-500 bg-red-50 hover:bg-red-100 p-1.5 rounded-lg transition" title="Hapus Target"><i class="fas fa-trash"></i></button>
+                        </div>
+                        <h4 class="font-bold text-gray-800 text-lg mb-1 pr-16">${item.nama_target}</h4>
                         <div class="mt-4 mb-1"><p class="text-xs text-gray-500">Terkumpul</p><p class="font-bold text-lg text-blue-600">${formatRp(terkumpul)}</p></div>
                         <div class="w-full bg-gray-100 rounded-full h-2 mb-2"><div class="bg-blue-500 h-2 rounded-full" style="width: ${progressPct}%"></div></div>
                         <div class="flex justify-between text-xs text-gray-500 mb-5"><span>${progressPct.toFixed(1)}%</span><span>Target: ${formatRp(targetDana)}</span></div>
