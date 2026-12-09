@@ -198,7 +198,11 @@
                     <div class="flex flex-col md:flex-row justify-between md:items-end gap-4 mb-6">
                         <div>
                             <h1 class="text-2xl font-bold text-gray-800">Dashboard</h1>
-                            <p class="text-gray-500 text-sm">Ringkasan keuangan keluarga bulan ini.</p>
+                            <p class="text-gray-500 text-sm">Ringkasan keuangan keluarga per bulan.</p>
+                        </div>
+                        <div class="flex items-center gap-2 bg-white dark:bg-gray-800 px-3 py-2 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 w-fit">
+                            <i class="fas fa-calendar-alt text-teal-500"></i>
+                            <input type="month" id="dash-month-picker" onchange="updateDashboard()" class="bg-transparent border-none outline-none text-sm font-bold text-gray-700 dark:text-white cursor-pointer">
                         </div>
                     </div>
 
@@ -1345,28 +1349,56 @@
             await fetchAllData(); renderTables(); closeTargetTransModal();
         }
 
-        function updateDashboard() {
-            const totalIn = db.incomes.reduce((a, c) => a + c.jumlah, 0), totalOut = db.expenses.reduce((a, c) => a + c.jumlah, 0), saldo = totalIn - totalOut;
-            document.getElementById('dash-in').innerText = formatRp(totalIn); document.getElementById('dash-out').innerText = formatRp(totalOut); document.getElementById('dash-saldo').innerText = formatRp(saldo);
+       function updateDashboard() {
+            // 1. Ambil bulan yang dipilih (otomatis bulan berjalan jika masih kosong)
+            const monthPicker = document.getElementById('dash-month-picker');
+            let selectedMonth = monthPicker ? monthPicker.value : '';
+            if (!selectedMonth) {
+                selectedMonth = new Date().toISOString().slice(0, 7);
+                if (monthPicker) monthPicker.value = selectedMonth;
+            }
 
+            // 2. Saring data khusus bulan yang dipilih
+            const mIncomes = db.incomes.filter(i => i.tanggal.startsWith(selectedMonth));
+            const mExpenses = db.expenses.filter(e => e.tanggal.startsWith(selectedMonth));
+            const mTransfers = (db.transfers || []).filter(t => t.tanggal.startsWith(selectedMonth));
+
+            // 3. Hitung Total Pemasukan, Pengeluaran, & Saldo (Per Bulan)
+            const totalIn = mIncomes.reduce((a, c) => a + c.jumlah, 0);
+            const totalOut = mExpenses.reduce((a, c) => a + c.jumlah, 0);
+            const saldo = totalIn - totalOut;
+
+            document.getElementById('dash-in').innerText = formatRp(totalIn);
+            document.getElementById('dash-out').innerText = formatRp(totalOut);
+            document.getElementById('dash-saldo').innerText = formatRp(saldo);
+
+            // 4. Hitung Saldo Multi-Dompet (Per Bulan)
             let wBrimo = 0, wIbun = 0, wTunai = 0;
-            db.incomes.forEach(inc => { const d = inc.dompet || 'Tunai'; if(d === 'BRImo') wBrimo += inc.jumlah; else if(d === 'Rekening Ibun') wIbun += inc.jumlah; else wTunai += inc.jumlah; });
-            db.expenses.forEach(exp => { const d = exp.dompet || 'Tunai'; if(d === 'BRImo') wBrimo -= exp.jumlah; else if(d === 'Rekening Ibun') wIbun -= exp.jumlah; else wTunai -= exp.jumlah; });
-            
-            // Hitung mutasi transfer antar rekening
-            db.transfers.forEach(tf => {
-                if(tf.dari_dompet === 'BRImo') wBrimo -= tf.jumlah;
-                else if(tf.dari_dompet === 'Rekening Ibun') wIbun -= tf.jumlah;
+            mIncomes.forEach(inc => {
+                const d = inc.dompet || 'Tunai';
+                if (d === 'BRImo') wBrimo += inc.jumlah;
+                else if (d === 'Rekening Ibun') wIbun += inc.jumlah;
+                else wTunai += inc.jumlah;
+            });
+            mExpenses.forEach(exp => {
+                const d = exp.dompet || 'Tunai';
+                if (d === 'BRImo') wBrimo -= exp.jumlah;
+                else if (d === 'Rekening Ibun') wIbun -= exp.jumlah;
+                else wTunai -= exp.jumlah;
+            });
+            mTransfers.forEach(tf => {
+                if (tf.dari_dompet === 'BRImo') wBrimo -= tf.jumlah;
+                else if (tf.dari_dompet === 'Rekening Ibun') wIbun -= tf.jumlah;
                 else wTunai -= tf.jumlah;
 
-                if(tf.ke_dompet === 'BRImo') wBrimo += tf.jumlah;
-                else if(tf.ke_dompet === 'Rekening Ibun') wIbun += tf.jumlah;
+                if (tf.ke_dompet === 'BRImo') wBrimo += tf.jumlah;
+                else if (tf.ke_dompet === 'Rekening Ibun') wIbun += tf.jumlah;
                 else wTunai += tf.jumlah;
             });
 
-            if(document.getElementById('wallet-brimo')) document.getElementById('wallet-brimo').innerText = formatRp(wBrimo);
-            if(document.getElementById('wallet-ibun')) document.getElementById('wallet-ibun').innerText = formatRp(wIbun);
-            if(document.getElementById('wallet-tunai')) document.getElementById('wallet-tunai').innerText = formatRp(wTunai);
+            if (document.getElementById('wallet-brimo')) document.getElementById('wallet-brimo').innerText = formatRp(wBrimo);
+            if (document.getElementById('wallet-ibun')) document.getElementById('wallet-ibun').innerText = formatRp(wIbun);
+            if (document.getElementById('wallet-tunai')) document.getElementById('wallet-tunai').innerText = formatRp(wTunai);
 
             const targetContainer = document.getElementById('target-container');
             if(targetContainer) {
